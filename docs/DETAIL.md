@@ -111,11 +111,11 @@ in three ways:
 | written to `policies.json` | yes | never |
 
 Nothing is written for a forced tool, so deleting the rule restores the tool
-without leaving a stale switch behind. The shipped default forces off the names
-the `heart` plugins register (`memory_*`, `personality_*`, `pco_*`, `diary_*`,
-`qqbridge_*`). Those plugins are already scoped to the `heart` preset, so this
-is a belt-and-braces rule: an ordinary coding session keeps them out even if one
-of those plugins ever registers a tool globally.
+without leaving a stale switch behind. The shipped sample rule lists the
+namespaces a persona/diary setup typically registers. If such a plugin is already
+scoped to its own preset, this is a belt-and-braces rule: an ordinary coding
+session keeps those tools out even if one of those plugins ever registers one
+globally.
 
 To rename things for a specific installation, use configuration instead of code:
 
@@ -167,10 +167,11 @@ creeps back into `client.js`.
 
 ## Coexistence with a preset that owns its tools
 
-`heart` runs `dsh-personality-agent-guard`, which installs its own `restrict`
-and `guard` on every `heart` session. Two policies on one session intersect, and
-the narrower one wins silently — indistinguishable from a bug. So this plugin
-stands aside for the presets named in `excludePresets` (default `heart`):
+Some presets run a second guard that installs its own `restrict` and `guard` on
+every session bound to them. Two policies on one session intersect, and the
+narrower one wins silently — indistinguishable from a bug. So this plugin
+stands aside for the presets named in `excludePresets` (default `heart`, a common
+name for a personality preset):
 
 | | heart session | other session |
 |---|---|---|

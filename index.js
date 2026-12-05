@@ -17,8 +17,8 @@
  * session refuse to reopen.
  *
  * Every session is eligible except those bound to a preset listed in
- * `excludePresets` (default: `heart`, whose own guard already owns its tool
- * surface). A session with no stored policy is untouched.
+ * `excludePresets`, for presets that ship their own tool policy. A session
+ * with no stored policy is untouched.
  */
 
 import { homedir } from 'node:os'

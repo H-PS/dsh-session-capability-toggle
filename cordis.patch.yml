@@ -12,10 +12,10 @@
         # turned back on from the panel, and they apply even to a brand-new
         # session whose own policy is still empty.
         #
-        # The entries below are the tools the HEART plugins register. They are
-        # scoped to the heart preset already, so this is a belt-and-braces rule:
-        # it keeps them out of ordinary coding sessions even if one of those
-        # plugins ever registers globally.
+        # A sample deny list. Exact names, or a `prefix*` pattern. Unlike a
+        # switch these cannot be turned back on from the panel, and they apply
+        # even to a brand-new session whose own policy is still empty. Replace
+        # these with the namespaces you want to keep out of ordinary sessions.
         alwaysDeny:
           - 'memory_*'
           - 'personality_*'
