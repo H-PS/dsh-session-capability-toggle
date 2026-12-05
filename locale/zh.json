@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "会话工具开关",
+    "description": "在输入框下方按会话勾选可用的工具。",
+    "detail": "docs/DETAIL.md"
+  }
+}

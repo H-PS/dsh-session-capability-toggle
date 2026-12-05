@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session capability toggle",
+    "description": "Choose which tools one conversation may use, from a panel under the composer.",
+    "detail": "docs/DETAIL.md"
+  }
+}

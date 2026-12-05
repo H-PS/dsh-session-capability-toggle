@@ -1,0 +1,40 @@
+- insert:
+    - id: session-capability-toggle
+      name: 'dsh-session-capability-toggle'
+      config:
+        # Presets that own their own tool policy. Sessions bound to one of these
+        # are left untouched, so two guards never fight over one tool surface.
+        excludePresets:
+          - heart
+
+        # Tools that must never be offered in a session this plugin manages.
+        # Exact names, or a `prefix*` pattern. Unlike a switch these cannot be
+        # turned back on from the panel, and they apply even to a brand-new
+        # session whose own policy is still empty.
+        #
+        # The entries below are the tools the HEART plugins register. They are
+        # scoped to the heart preset already, so this is a belt-and-braces rule:
+        # it keeps them out of ordinary coding sessions even if one of those
+        # plugins ever registers globally.
+        alwaysDeny:
+          - 'memory_*'
+          - 'personality_*'
+          - 'pco_*'
+          - 'diary_*'
+          - 'qqbridge_*'
+
+        # Optional. The panel shows two tiers — 原生能力 (tools shipped with the
+        # Host, curated in lib/catalog.js) and 插件能力 (everything else, bucketed
+        # by its own name prefix and titled with that prefix verbatim). Use these
+        # two maps to rename things for *this* installation without editing code:
+        #
+        #   labels: per tool name    -> display name
+        #   groups: per name prefix  -> bucket title (works in both tiers)
+        #
+        # Both are safe to omit, and unknown keys are ignored.
+        #
+        # groups:
+        #   acme: 部署工具
+        #   fs: 我的文件
+        # labels:
+        #   acme_widget_deploy: 部署组件
