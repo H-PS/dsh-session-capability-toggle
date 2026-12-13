@@ -27,6 +27,7 @@ import { createHttpHandler } from './lib/http.js'
 import { asNodeHandler } from './lib/node-adapter.js'
 import { resolveDataDir } from './lib/paths.js'
 import { createRescanner } from './lib/rescan.js'
+import { collectTools, createCatalogue } from './lib/catalogue.js'
 import { describeTools, missingConditional } from './lib/catalog.js'
 import { DEFAULT_EXCLUDED_PRESETS, forcedOff, matchesRule, mergeDeny, normalizePolicy, normalizeRules, resolveDeny, sameNames, skipsPreset } from './lib/policy.js'
 import { createFileStore } from './lib/store.js'
@@ -178,13 +179,25 @@ export function apply(ctx, config = {}) {
     // its own: unioning the global catalogue in would show every session the
     // same plugin list on top of its real tools, which is exactly the confusion
     // this panel is meant to remove.
+    //
+    // The reader lives in lib/catalogue.js because DSH 0.3 replaced
+    // `tools.schemas(scope)` with `tools.getAll(scope)`; isolating the version
+    // matrix keeps that break unit-tested instead of silently emptying the panel.
+    let catalogue
+    try {
+      catalogue = createCatalogue(ctx.tools)
+    } catch (error) {
+      warn('this Host exposes neither ctx.tools.getAll() nor ctx.tools.schemas()', error)
+      return []
+    }
+
     let resolved = false
     if (agent !== undefined) {
       for (const candidate of [agent, agent.ctx]) {
         try {
-          const schemas = ctx.tools.schemas(candidate)
-          if (schemas.length > 0) {
-            for (const schema of schemas) remember(schema)
+          const definitions = collectTools(catalogue.list(candidate))
+          if (definitions.length > 0) {
+            for (const definition of definitions) remember(definition)
             resolved = true
             break
           }
@@ -198,7 +211,7 @@ export function apply(ctx, config = {}) {
     // catalogue is the only honest answer left. The panel labels it as such.
     if (!resolved) {
       try {
-        for (const schema of ctx.tools.schemas()) remember(schema)
+        for (const definition of collectTools(catalogue.list())) remember(definition)
       } catch (error) {
         warn('could not read the global tool catalogue', error)
       }
@@ -352,11 +365,20 @@ export function apply(ctx, config = {}) {
   // A `resource` route only ever sees GET and HEAD — the carrier answers every
   // other method 405 before matching — so the panel's save goes through a raw
   // `handler` route instead.
+  //
+  // `auth` states the admission policy explicitly. DSH 0.3 defaults an
+  // undeclared route to `"required"`, which a browser fetch from the panel does
+  // not satisfy with its bare same-origin request: it answered 401 and the
+  // switchboard looked broken. The route only reads and writes one session's
+  // disabled-tool list inside the profile, so it needs the same reach the panel
+  // already has. `anonymous` is therefore the honest declaration — the page is
+  // still behind whatever authentication the carrier applies to the app itself.
   ctx.effect(() =>
     ctx.webServer.register({
       kind: 'exact',
       path: ROUTE,
       handler: asNodeHandler(handler),
+      auth: 'anonymous',
     }),
   )
 

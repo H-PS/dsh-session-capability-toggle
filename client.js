@@ -8,8 +8,12 @@ window.__ModuleLoader__.load({
     // The panel must float outside the composer subtree. The dock sits under the
     // input card and clips its content, so a panel growing inside it pushes the
     // layout around instead of overlaying. The Host documents the rule ("fixed
-    // overlays must portal to the document body"), so prefer a portal and fall
-    // back to plain rendering only when react-dom is unavailable.
+    // overlays must portal to the document body").
+    //
+    // Two sources: a direct react-dom portal, else in-place rendering. DSH 0.3
+    // lists only `React` among the client builtins, so `react-dom` is no longer
+    // something to count on — the fallback is the documented behaviour, not an
+    // accident.
     let ReactDOM = null
     try {
       ReactDOM = require('react-dom')

@@ -132,9 +132,20 @@ their source**, so they are not in the table.
 
 ## Compatibility
 
-Verified on DSH `0.2.2-rc.5` (desktop profile, Windows). Uses only public seams:
-`tools.restrict()`, `tools.guard()`, `webServer.register()`, `slots`, and a
-profile-local JSON file. No private loader or preset APIs, no session events.
+Verified on DSH `0.2.2-rc.5` and `0.3.0-rc.1` (desktop profile, Windows). Uses only
+public seams: `tools.restrict()`, `tools.guard()`, `webServer.register()`,
+`slots`, and a profile-local JSON file. No private loader or preset APIs, no
+session events.
+
+`0.3.0-rc.1` broke two things this plugin relied on; both are handled here:
+
+| change | effect on this plugin | handling |
+|---|---|---|
+| `tools.schemas()` removed | the catalogue read threw, the panel silently fell back to the global list | `lib/catalogue.js` prefers `tools.getAll()` and keeps `schemas()` as the older path; having neither is a loud error, not an empty list |
+| `WebRoute.auth` defaults to `"required"` | the panel's `fetch` was answered `401` | the route declares `auth: 'anonymous'` — it only reads and writes one session's disabled-tool list, behind the Host's own application-level auth |
+
+`tools.restrict()` and `tools.guard()` kept their semantics across the upgrade,
+and `conversation.composer.dock` is still a session-scoped slot.
 
 ## Tests
 
@@ -142,8 +153,11 @@ profile-local JSON file. No private loader or preset APIs, no session events.
 npm test
 ```
 
-126 cases, none needing a Host: the policy engine, the catalogue, path
+141 cases, none needing a Host: the policy engine, the catalogue, path
 resolution, the JSON store, the HTTP handler, the Node adapter and the rescan
-loop are all plain functions. The one thing a unit test cannot prove is that a
+loop are all plain functions. Two of them read `index.js` as text to guard
+against regressions a unit test cannot see — that the route keeps declaring its
+`auth`, and that the catalogue goes through `lib/catalogue.js` instead of calling
+a removed API directly. The one thing a unit test cannot prove is that a
 restriction actually reaches the model — that is the verification in
 `docs/DETAIL.md`.

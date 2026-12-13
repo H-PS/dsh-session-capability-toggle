@@ -9,6 +9,9 @@
   },
   "keywords": ["deepseek-harness", "dsh", "plugin", "tools", "restrict", "per-session"],
   "license": "MIT",
+  "engines": {
+    "dsh": "^0.2.2-rc.5 || ^0.3.0-rc.1"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

@@ -153,9 +153,11 @@ creeps back into `client.js`.
   the same Host can still read files, reach the network, or change this policy.
   Use a separate profile with its own `DSH_HOME` when you need real isolation
   between workloads.
-- The panel is reachable from the local HTTP surface (`/capability-toggle/state`)
-  without further authorization, matching other local Host routes. Anyone who
-  can reach the Host can change the policy.
+- The panel's route declares `auth: 'anonymous'` so the browser panel can reach
+  it. That is a deliberate declaration, not a missing check: the route only reads
+  and writes one session's disabled-tool list inside the profile, and the page
+  itself still sits behind whatever authentication the Host applies to the app.
+  Anyone who can reach the Host can change the policy.
 - A tool registered on an agent's own scope is denied at execution time but can
   remain in the model's tool list, because a visibility restriction cannot mask
   scope-local registrations.
@@ -185,4 +187,28 @@ anything only invites "is this on or off?".
 
 Editing `excludePresets` to `[]` makes this plugin manage `heart` too — stop the
 other guard first, or both will fight over the same session.
+
+## Compatibility
+
+Tested against DSH `0.2.2-rc.5` and `0.3.0-rc.1`. Two Host changes affect this
+plugin, and both are handled rather than worked around:
+
+| DSH 0.3 change | What would break | What this plugin does |
+|---|---|---|
+| `ctx.tools.schemas(scope)` removed, `ctx.tools.getAll(scope)` added | the panel listed no tools, falling back to the global catalogue | reads through `lib/catalogue.js`, which prefers `getAll` and still accepts `schemas` |
+| a `webServer` route without `auth` now defaults to `"required"` | the panel's fetch received `401` instead of state | the route declares `auth: 'anonymous'` explicitly |
+
+Both are pinned by tests. `test/catalogue.test.js` runs the full version matrix,
+and `test/route-registration.test.js` asserts the route declares its policy and
+that neither Host method is called directly from `index.js` — a later rename
+then fails one test instead of emptying the panel silently.
+
+`getAll` returns tool definitions and `schemas` returns projected JSON schemas.
+Both carry `name` and `description`, which is all the panel reads, so one code
+path serves both releases.
+
+The panel floats through `react-dom`'s `createPortal` when that module resolves,
+and renders in place otherwise. DSH 0.3 lists only `React` among the client
+builtins, so the in-place path is the supported fallback rather than a
+degradation to rely on.
 
