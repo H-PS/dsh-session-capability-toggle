@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-capability-toggle",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Per-session tool switchboard for DeepSeek Harness: choose which tools a conversation may use.",
   "repository": {

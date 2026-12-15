@@ -132,10 +132,10 @@ their source**, so they are not in the table.
 
 ## Compatibility
 
-Verified on DSH `0.2.2-rc.5` and `0.3.0-rc.1` (desktop profile, Windows). Uses only
-public seams: `tools.restrict()`, `tools.guard()`, `webServer.register()`,
-`slots`, and a profile-local JSON file. No private loader or preset APIs, no
-session events.
+Verified on DSH `0.2.2-rc.5`, `0.3.0-rc.1` and `0.3.0-rc.2` (desktop profile,
+Windows). Uses only public seams: `tools.restrict()`, `tools.guard()`,
+`webServer.register()`, `slots`, and a profile-local JSON file. No private
+loader or preset APIs, no session events.
 
 `0.3.0-rc.1` broke two things this plugin relied on; both are handled here:
 
@@ -146,6 +146,9 @@ session events.
 
 `tools.restrict()` and `tools.guard()` kept their semantics across the upgrade,
 and `conversation.composer.dock` is still a session-scoped slot.
+
+`0.3.0-rc.2` changes only the Computer use build cleanup (`cua-native-cleanup`);
+none of it touches this plugin's seams, so no further change was needed.
 
 ## Tests
 
