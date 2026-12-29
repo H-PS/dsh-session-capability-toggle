@@ -29,7 +29,7 @@ import { resolveDataDir } from './lib/paths.js'
 import { createRescanner } from './lib/rescan.js'
 import { collectTools, createCatalogue } from './lib/catalogue.js'
 import { describeTools, missingConditional } from './lib/catalog.js'
-import { DEFAULT_EXCLUDED_PRESETS, forcedOff, matchesRule, mergeDeny, normalizePolicy, normalizeRules, resolveDeny, sameNames, skipsPreset } from './lib/policy.js'
+import { DEFAULT_EXCLUDED_PRESETS, forcedOff, isRestrictExempt, matchesRule, mergeDeny, normalizePolicy, normalizeRules, resolveDeny, sameNames, skipsPreset } from './lib/policy.js'
 import { createFileStore } from './lib/store.js'
 
 /** Route the browser panel talks to. */
@@ -183,6 +183,8 @@ export function apply(ctx, config = {}) {
     // The reader lives in lib/catalogue.js because DSH 0.3 replaced
     // `tools.schemas(scope)` with `tools.getAll(scope)`; isolating the version
     // matrix keeps that break unit-tested instead of silently emptying the panel.
+    // DSH 0.4 keeps `getAll(scope)` and documents `scope` as the viewing scope,
+    // i.e. the agent itself — which is why `agent` is tried before `agent.ctx`.
     let catalogue
     try {
       catalogue = createCatalogue(ctx.tools)
@@ -269,14 +271,19 @@ export function apply(ctx, config = {}) {
     const known = catalog.map((tool) => tool.name)
     const deny = mergeDeny(known, resolveDeny(policy.disabled, known), forcedOff(known, alwaysDeny))
     if (deny.length < policy.disabled.length) {
-      const dropped = policy.disabled.filter((name) => !deny.includes(name))
-      warn(`ignoring ${dropped.length} tool(s) this session cannot reach: ${dropped.join(', ')}`)
+      // A name the Host reserves for `restrict()` (DSH 0.4: `run_code`) is not
+      // "unreachable": the guard still denies its execution, so it is filtered
+      // out here instead of being reported as dropped.
+      const dropped = policy.disabled.filter((name) => !deny.includes(name) && !isRestrictExempt(name))
+      if (dropped.length > 0) warn(`ignoring ${dropped.length} tool(s) this session cannot reach: ${dropped.join(', ')}`)
     }
 
     if (previous !== undefined && sameNames(previous, deny)) return
     if (deny.length === 0) return
 
     try {
+      // `deny` never names a Host-reserved entry: DSH 0.4 throws for `run_code`
+      // and one rejected name would fail this whole mask (lib/policy.js filters it).
       lifters.set(sessionId, agent.ctx.tools.restrict({ deny }))
       applied.set(sessionId, deny)
     } catch (error) {

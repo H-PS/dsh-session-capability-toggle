@@ -67,7 +67,7 @@ Both `groups` and `labels` are optional and ignore unknown keys.
 
 | tier | what belongs to it | headings |
 |---|---|---|
-| 原生能力 | tools the Host itself ships (file, shell, network, subagent, schedule, job, goal, interaction, image, environment, skill, workflow, runtime) | curated Chinese names |
+| 原生能力 | tools the Host itself ships (file, shell, network, subagent, schedule, job, goal, interaction, image, environment, skill, workflow, session, document, runtime) | curated Chinese names |
 | 插件能力 | every other tool — plugins, MCP servers, third-party bundles | the tool's own name prefix, verbatim |
 
 A derived bucket with a single member folds into 其它, so one stray tool does not
@@ -132,8 +132,8 @@ their source**, so they are not in the table.
 
 ## Compatibility
 
-Verified on DSH `0.2.2-rc.5`, `0.3.0-rc.1` and `0.3.0-rc.2` (desktop profile,
-Windows). Uses only public seams: `tools.restrict()`, `tools.guard()`,
+Verified on DSH `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2` and `0.4.0-rc.1` (desktop
+profile, Windows). Uses only public seams: `tools.restrict()`, `tools.guard()`,
 `webServer.register()`, `slots`, and a profile-local JSON file. No private
 loader or preset APIs, no session events.
 
@@ -144,11 +144,24 @@ loader or preset APIs, no session events.
 | `tools.schemas()` removed | the catalogue read threw, the panel silently fell back to the global list | `lib/catalogue.js` prefers `tools.getAll()` and keeps `schemas()` as the older path; having neither is a loud error, not an empty list |
 | `WebRoute.auth` defaults to `"required"` | the panel's `fetch` was answered `401` | the route declares `auth: 'anonymous'` — it only reads and writes one session's disabled-tool list, behind the Host's own application-level auth |
 
-`tools.restrict()` and `tools.guard()` kept their semantics across the upgrade,
-and `conversation.composer.dock` is still a session-scoped slot.
-
 `0.3.0-rc.2` changes only the Computer use build cleanup (`cua-native-cleanup`);
 none of it touches this plugin's seams, so no further change was needed.
+
+`0.4.0-rc.1` was re-audited against the Host's packaged sources and API
+catalogue. Every seam kept its shape — `tools.getAll(scope)` (the scope is the
+agent itself), `tools.restrict(deny)`, the monotonic `tools.guard(reason)`,
+`tools/change`, `agents.get/list`, `agent/created` / `agent/disposed`,
+`agentPresets.composedPreset(agent.ctx)`, `webServer.register({ kind, path,
+handler, auth })` and the `conversation.composer.dock` session slot with its
+`sessionId` prop. One seam grew a restriction and the native inventory grew:
+
+| change | effect on this plugin | handling |
+|---|---|---|
+| `tools.restrict()` reserves the PTC program entry `run_code` and throws if a deny list names it | a stored `run_code` switch would fail the whole visibility mask | `lib/policy.js` exports `RESTRICT_EXEMPT` / `isRestrictExempt` and keeps the name out of `resolveDeny` / `mergeDeny`; the execution-time guard still denies it, the same second layer that covers agent-scope tools |
+| new Host tools: `apply_patch`, `str_replace_editor`, `bash`, `terminal_*`, `interrupt_agent`, `team_task_*`, `session_*`, `document_*`, `change_host`/`list_host`, `cordis_inspect` | without labels they fell into the 插件能力 tier under raw prefixes | added to `lib/catalog.js` with curated Chinese labels, plus two new native groups 会话 and 文档 |
+
+`engines.dsh` now declares `^0.2.2-rc.5 || ^0.3.0-rc.1 || ^0.4.0-rc.1`, and
+`./package.json` is exported for the 0.4 client module reader.
 
 ## Tests
 
@@ -156,11 +169,13 @@ none of it touches this plugin's seams, so no further change was needed.
 npm test
 ```
 
-141 cases, none needing a Host: the policy engine, the catalogue, path
+154 cases, none needing a Host: the policy engine, the catalogue, path
 resolution, the JSON store, the HTTP handler, the Node adapter and the rescan
-loop are all plain functions. Two of them read `index.js` as text to guard
-against regressions a unit test cannot see — that the route keeps declaring its
-`auth`, and that the catalogue goes through `lib/catalogue.js` instead of calling
-a removed API directly. The one thing a unit test cannot prove is that a
+loop are all plain functions. A few of them read `index.js` / `client.js` as
+text to guard against regressions a unit test cannot see — that the route keeps
+declaring its `auth`, that the catalogue goes through `lib/catalogue.js` instead
+of calling a removed API directly, that the deny mask stays composed through
+the helpers applying the `run_code` exemption, and that the client keeps its
+0.4 slot registration. The one thing a unit test cannot prove is that a
 restriction actually reaches the model — that is the verification in
 `docs/DETAIL.md`.

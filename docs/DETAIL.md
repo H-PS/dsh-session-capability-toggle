@@ -161,6 +161,10 @@ creeps back into `client.js`.
 - A tool registered on an agent's own scope is denied at execution time but can
   remain in the model's tool list, because a visibility restriction cannot mask
   scope-local registrations.
+- DSH 0.4 reserves `run_code` (the PTC program entry) for `tools.restrict()`: a
+  deny list naming it is rejected and would fail the whole mask. This plugin
+  keeps it out of the mask (`RESTRICT_EXEMPT` in `lib/policy.js`); switching it
+  off still denies its execution through the guard.
 - Disabling a tool here does not stop a plugin from running in the background,
   hiding its own UI, or writing to disk.
 - A session with no live agent has no composed view, so the panel falls back to
@@ -190,18 +194,31 @@ other guard first, or both will fight over the same session.
 
 ## Compatibility
 
-Tested against DSH `0.2.2-rc.5` and `0.3.0-rc.1`. Two Host changes affect this
-plugin, and both are handled rather than worked around:
+Tested against DSH `0.2.2-rc.5`, `0.3.0-rc.1` and `0.4.0-rc.1`. Host changes
+that affect this plugin are handled rather than worked around:
 
-| DSH 0.3 change | What would break | What this plugin does |
+| DSH change | What would break | What this plugin does |
 |---|---|---|
-| `ctx.tools.schemas(scope)` removed, `ctx.tools.getAll(scope)` added | the panel listed no tools, falling back to the global catalogue | reads through `lib/catalogue.js`, which prefers `getAll` and still accepts `schemas` |
-| a `webServer` route without `auth` now defaults to `"required"` | the panel's fetch received `401` instead of state | the route declares `auth: 'anonymous'` explicitly |
+| 0.3: `ctx.tools.schemas(scope)` removed, `ctx.tools.getAll(scope)` added | the panel listed no tools, falling back to the global catalogue | reads through `lib/catalogue.js`, which prefers `getAll` and still accepts `schemas` |
+| 0.3: a `webServer` route without `auth` now defaults to `"required"` | the panel's fetch received `401` instead of state | the route declares `auth: 'anonymous'` explicitly |
+| 0.4: `tools.restrict()` rejects the reserved PTC entry `run_code` by throwing | one stored `run_code` switch would fail the whole visibility mask | `lib/policy.js` filters `RESTRICT_EXEMPT` names out of `resolveDeny` / `mergeDeny`; the guard still denies its execution |
+| 0.4: new native tools (`apply_patch`, `terminal_*`, `team_task_*`, `session_*`, `document_*`, `change_host`, `cordis_inspect`, …) | they fell into 插件能力 under raw prefixes | added to `lib/catalog.js` with labels and two new groups 会话 / 文档 |
 
-Both are pinned by tests. `test/catalogue.test.js` runs the full version matrix,
-and `test/route-registration.test.js` asserts the route declares its policy and
-that neither Host method is called directly from `index.js` — a later rename
-then fails one test instead of emptying the panel silently.
+The rest of the seams were re-audited against the 0.4.0-rc.1 sources: `getAll`
+still takes the viewing scope as its argument (now documented as the agent
+itself), `restrict()` still requires a scoped context and accepts arbitrary
+deny names, `guard()` is still a root-context monotonic denial, `tools/change`,
+`agents.get/list`, `agent/created` / `agent/disposed` and
+`agentPresets.composedPreset(agent.ctx)` are unchanged, and
+`conversation.composer.dock` is still a session-scoped slot whose entries
+receive `sessionId`.
+
+These are pinned by tests. `test/catalogue.test.js` runs the full version matrix,
+`test/route-registration.test.js` asserts the route declares its policy and
+that neither Host method is called directly from `index.js`, and
+`test/dsh-0.4.test.js` covers the `run_code` exemption, the refreshed native
+catalogue and the client slot registration — a later rename then fails one test
+instead of emptying the panel silently.
 
 `getAll` returns tool definitions and `schemas` returns projected JSON schemas.
 Both carry `name` and `description`, which is all the panel reads, so one code
